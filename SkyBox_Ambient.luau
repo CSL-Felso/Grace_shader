@@ -220,3 +220,72 @@ end)
 if getgenv then
 	getgenv().GraceSkyboxConn = conn
 end
+
+local SoundService = game:GetService("SoundService")
+
+-- ==========================================
+-- CONFIGURAÇÕES
+-- ==========================================
+local AUDIO_RAW_URL = "https://raw.githubusercontent.com/CSL-Felso/Grace_shader/75b02c671cc7eb34c81e1da40815f8e31785e9dc/BEYOND_THE_SURFACE_-_Grace_OST.mp3.mpeg.mp3"
+local LOCAL_AUDIO_FILE = "grace_beyond_the_surface.mp3"
+local AUDIO_VOLUME = 0.6
+local AUDIO_LOOP = true
+
+-- ==========================================
+-- CARREGAR ÁUDIO (EXECUTOR -> getcustomasset)
+-- ==========================================
+local function loadAudioAsset(url, fileName)
+	local ok, assetId = pcall(function()
+		if type(getcustomasset) == "function" and type(writefile) == "function" then
+			local shouldDownload = true
+			if type(isfile) == "function" then
+				shouldDownload = not isfile(fileName)
+			end
+
+			if shouldDownload then
+				local audioBytes = game:HttpGet(url)
+				if type(audioBytes) == "string" and #audioBytes > 0 then
+					writefile(fileName, audioBytes)
+				else
+					return nil
+				end
+			end
+
+			return getcustomasset(fileName)
+		end
+		return nil
+	end)
+
+	if ok and type(assetId) == "string" and assetId ~= "" then
+		return assetId
+	end
+	return nil
+end
+
+local resolvedSoundId = loadAudioAsset(AUDIO_RAW_URL, LOCAL_AUDIO_FILE)
+
+if not resolvedSoundId then
+	warn("[Grace OST] Não foi possível carregar o áudio local via getcustomasset. Verifique se o executor suporta writefile/getcustomasset e se o link raw está acessível.")
+	return
+end
+
+-- ==========================================
+-- CRIAR E TOCAR O SOM
+-- ==========================================
+local existingSound = SoundService:FindFirstChild("GraceOST_Sound")
+if existingSound then
+	existingSound:Destroy()
+end
+
+local sound = Instance.new("Sound")
+sound.Name = "GraceOST_Sound"
+sound.SoundId = resolvedSoundId
+sound.Volume = AUDIO_VOLUME
+sound.Looped = AUDIO_LOOP
+sound.Parent = SoundService
+
+if not sound.IsLoaded then
+	sound.Loaded:Wait()
+end
+
+sound:Play()
